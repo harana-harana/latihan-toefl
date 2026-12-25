@@ -1,11 +1,11 @@
 /* Mesin ujian: dipakai simulasi (adaptif dua tahap), tes modul, dan soal ulang */
 const XE = $('#exam'); let X = null, LYR = [], xTik = null, xAud = null, xGen = 0;
 const DUR = { r1: 1200, r2: 540, bs: 360, em: 420, ad: 600 };   // detik; mengikuti perkiraan waktu blueprint ETS 2026
-const TQ = { cr: 20, cv: 25, an: 25, tk: 30 };                  // detik menjawab per soal Listening (ETS tidak mengumumkan angkanya)
+const TQ = { cr: 20, cv: 25, an: 25, tk: 30, pa: 12, pb: 12, pc: 12 };                  // detik menjawab per soal Listening (ETS tidak mengumumkan angkanya)
 const jalanK = () => 'tf-jalan-' + SESS.user.username;
 const simpanX = () => { if (X && X.jenis !== 'ulang') LS.set(jalanK(), X) };
 const seksiKini = () => X.seksi[X.iS], tahapKini = () => seksiKini().tahap[X.iT], layarKini = () => LYR[X.iL];
-const dengarTipe = t => t === 'cr' || t === 'cv' || t === 'an' || t === 'tk';
+const dengarItp = t => t === 'pa' || t === 'pb' || t === 'pc', dengarTipe = t => t === 'cr' || t === 'cv' || t === 'an' || t === 'tk' || dengarItp(t);
 
 /* ---------- memulai ---------- */
 /* satu layar = { pid, n } untuk satu soal, { pid } untuk teks rumpang/tulisan, { pid, d:1 } untuk layar mendengar */
@@ -15,26 +15,28 @@ function susunLayar(parts, only) {
 }
 const idp = a => a.map(p => p.id);
 function buatSeksi(u, s) {
+  if (u.jalur === 'itp') return { s, tahap: [{ parts: idp(u[s]), dur: { listening: 0, structure: 1500, reading: 3300 }[s] }] };
   if (s === 'reading') return { s, tahap: [{ parts: idp(u.reading.router), dur: DUR.r1 }] };
   if (s === 'listening') return { s, tahap: [{ parts: idp(u.listening.router), dur: 0 }] };
   if (s === 'writing') return { s, tahap: u.writing.map(p => ({ parts: [p.id], dur: DUR[p.type] })) };
   return { s, tahap: [{ parts: idp(u.speaking), dur: 0 }] };
 }
-const xDasar = () => ({ id: rid(), iS: 0, iT: 0, iL: 0, fs: '', tq: 0, ans: {}, fl: {}, cat: '', teks: {}, pakai: {}, jalur: {}, fase: 'intro', left: 0, bic: { audio: [] } });
+const xDasar = () => ({ id: rid(), jl: JLR, iS: 0, iT: 0, iL: 0, fs: '', tq: 0, ans: {}, fl: {}, cat: '', teks: {}, pakai: {}, jalur: {}, fase: 'intro', left: 0, bic: { audio: [] } });
 async function mulaiUjian(uj, mode) {
   const u = UJ(uj), L = LS.get(jalanK());
   if (L && !(await dialog('Masih ada pekerjaan yang belum selesai', `<p>${esc(L.judul)} belum dikumpulkan. Memulai yang baru akan menghapus jawaban itu.</p>`, 'Mulai yang baru'))) return;
-  X = { ...xDasar(), jenis: 'ujian', uj, mode, judul: u.nama + (mode === 'penuh' ? ' · Simulasi penuh' : ' · ' + SK[mode]), seksi: (mode === 'penuh' ? SKK : [mode]).map(s => buatSeksi(u, s)) }; bukaX();
+  X = { ...xDasar(), jenis: 'ujian', uj, mode, judul: u.nama + (u.latihan ? '' : mode === 'penuh' ? ' · Simulasi penuh' : ' · ' + SK[mode]), seksi: (mode === 'penuh' ? SKK : [mode]).map(s => buatSeksi(u, s)) }; bukaX();
 }
 function mulaiTes(mod) { const m = MOD(mod), ps = m.test.parts, dg = ps.filter(p => dengarTipe(p.type)).length; X = { ...xDasar(), jenis: 'tes', mod, judul: 'Tes Modul ' + m.n + ' · ' + m.t.split(':')[0], seksi: [{ s: dg === ps.length ? 'listening' : 'umum', searah: dg > 0, tahap: [{ parts: idp(ps), dur: dg === ps.length ? 0 : m.test.menit * 60 }] }] }; bukaX() }
 function mulaiUlang(items) { const only = {}; items.forEach(i => (only[i.pid] = only[i.pid] || []).push(i.no)); X = { ...xDasar(), jenis: 'ulang', judul: 'Soal Ulang · ' + items.length + ' soal', only, seksi: [{ s: 'ulang', tahap: [{ parts: Object.keys(only).sort(), dur: 0 }] }], fase: 'jalan' }; bukaX() }
 function lanjutUjian() { X = LS.get(jalanK()); if (!X) return; if (X.fase === 'jalan') { X.lanjut = true; X.fase = 'intro' } bukaX() }
-function bukaX() { hentiSuara(); document.body.classList.add('ujian'); XE.hidden = false; const T = LS.get('tf-tampil') || {}; XE.className = (T.k || '') + ' ' + (T.f || ''); LYR = susunLayar(tahapKini().parts, X.only); if (X.fase === 'jalan') jalankan(); else if (X.fase === 'antara') antaraX(); else introX() }
+function bukaX() { hentiSuara(); if ((X.jl || 'ibt') !== JLR) gantiJalur(X.jl || 'ibt'); document.body.classList.add('ujian'); XE.hidden = false; const T = LS.get('tf-tampil') || {}; XE.className = (T.k || '') + ' ' + (T.f || ''); LYR = susunLayar(tahapKini().parts, X.only); if (X.fase === 'jalan') jalankan(); else if (X.fase === 'antara') antaraX(); else introX() }
 function tutupX() { clearInterval(xTik); xTik = null; xGen++; if (xAud) { const a = xAud; xAud = null; a.onpause = null; a.pause() } Rek.batal(); XE.hidden = true; XE.innerHTML = ''; document.body.classList.remove('ujian'); X = null }
 
 /* ---------- piktogram bergaya rambu bandara ---------- */
 const orang = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-30" r="13"/><path d="M-22 26v-18q0-22 22-22t22 22v18z"/></g>`;
 const PIKTO = {
+  get pb() { return this.cv }, get pc() { return this.tk },
   cr: orang(48, 74, 1.15) + '<path d="M82 34q12 14 0 28M93 25q20 23 0 46" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
   cv: orang(34, 76, .95) + orang(90, 76, .95) + '<path d="M46 14h34v18H66l-8 8v-8H46z"/>',
   an: '<path d="M22 48h20l40-22v68L42 72H22zM36 76h14l6 22H42z"/><path d="M94 46q10 14 0 28" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
@@ -52,7 +54,7 @@ const INTRO = {
 const adaDengar = S => S.s === 'listening' || S.s === 'speaking' || S.searah;
 function introX() {
   siapkanAudio(tahapKini().parts.flatMap(i => [i, i + '-1']));
-  const S = seksiKini(), I = INTRO[S.s], tes = X.jenis === 'tes', m = tes && MOD(X.mod), dg = adaDengar(S);
+  const S = seksiKini(), I = (X.jl === 'itp' ? INTRO_ITP : INTRO)[S.s], tes = X.jenis === 'tes', m = tes && MOD(X.mod), dg = adaDengar(S);
   XE.innerHTML = kepalaX('') + `<div class="xm satu"><div class="xint"><h2>${tes ? 'Tes Modul ' + m.n : I.t}</h2>${tes ? `<p><b>${esc(m.t)}</b></p><ul><li>${soalMod(m)} soal, ${S.s === 'listening' ? 'dengan hitungan mundur per soal' : 'waktu ' + m.test.menit + ' menit'}.</li>${dg ? '<li>Rekaman diputar satu kali dan tidak bisa kembali ke soal sebelumnya.</li>' : ''}<li>Kunci dan pembahasan muncul setelah dikumpulkan.</li></ul>` : `<ul>${I.li.map(l => `<li>${l}</li>`).join('')}${AIA && (S.s === 'speaking' || S.s === 'writing') ? `<li>${S.s === 'speaking' ? 'Rekaman' : 'Tulisan'} Anda dikirim ke Google Gemini untuk dinilai otomatis.</li>` : ''}</ul>`}
   ${dg ? `<div class="xk baris"><button class="xb" id="cekS">Putar contoh suara</button><label class="baris">Volume <input type="range" id="vol" min="0" max="1" step=".05" value="${LS.get('tf-vol') ?? 1}"></label></div>` : ''}${S.s === 'speaking' ? `<div class="xk baris"><button class="xb" id="cekM">Tes mikrofon 4 detik</button><span id="mikS">Belum dites</span></div>` : ''}
   ${X.lanjut ? '<p><b>Melanjutkan pekerjaan yang tersimpan.</b> Jawaban dan sisa waktu Anda dipulihkan.</p>' : X.jenis === 'ujian' && X.iS ? '<p>Di ujian sebenarnya tidak ada jeda antarbagian. Bagian ini dimulai otomatis dalam <b id="oto">60</b> detik.</p>' : ''}
@@ -126,22 +128,22 @@ function bsHTML(q, a) {
 const postHTML = p => `<div class="post"><b>${esc(p.prof.n)}</b><p>${p.prof.t}</p></div>${p.siswa.map(s => `<div class="post sw"><b>${esc(s.n)}</b><p>${esc(s.t)}</p></div>`).join('')}`;
 const soalEM = p => `<p>${p.soal}</p><p><b>Write an email to ${esc(p.kepada)}. In your email, do the following:</b></p><ul>${p.poin.map(t => `<li>${t}</li>`).join('')}</ul><p>Write as much as you can and in complete sentences.</p>`;
 const soalTulis = p => p.type === 'em' ? soalEM(p) : `<p>Your professor is teaching a class. Write a post responding to the professor's question. In your response, express and support your opinion, and make a contribution to the discussion in your own words. An effective response will contain at least 100 words.</p>` + postHTML(p);
-const PERINTAH = { cw: 'Fill in the missing letters in the paragraph.', cr: 'Choose the best response.', bs: 'Make an appropriate sentence.' };
+const PERINTAH = { st: 'Choose the one word or phrase that best completes the sentence.', we: 'Identify the one underlined word or phrase that must be changed in order for the sentence to be correct.', cw: 'Fill in the missing letters in the paragraph.', cr: 'Choose the best response.', bs: 'Make an appropriate sentence.' };
 
 /* ---------- menggambar layar ---------- */
 function gambarX() {
   const S = seksiKini(), l = layarKini(), p = PART[l.pid].p, ans = X.ans[l.pid] = X.ans[l.pid] || {}, ulang = X.jenis === 'ulang', dg = dengarTipe(p.type); let isi = '';
-  const baru = !X.fs; if (dg && !ulang && baru) X.fs = l.d || p.type === 'cr' ? 'dengar' : 'jawab'; else if (!dg) X.fs = 'jawab';
+  const baru = !X.fs; if (dg && !ulang && baru) X.fs = l.d || p.type === 'cr' || dengarItp(p.type) ? 'dengar' : 'jawab'; else if (!dg) X.fs = 'jawab';
   const pemutar = ulang && dg ? `<div class="xk"><b>${esc(labelPart(l.pid))}</b>Rekaman boleh diputar berulang.<audio controls id="uaud"></audio></div>` : ulang ? `<div class="xk"><b>${esc(labelPart(l.pid))}</b></div>` : '';
-  if (dg && X.fs === 'dengar' && !ulang) isi = `<div class="xi tengah">${pikto(p.type, 1)}<h3>${l.d ? TIPE[p.type] : 'Dengarkan, lalu pilih balasan yang paling tepat'}</h3><p class="mute2">${l.d ? 'Rekaman diputar satu kali. Anda boleh mencatat.' : 'Kalimat diputar satu kali.'}</p><div class="glm" aria-hidden="true">${'<i></i>'.repeat(9)}</div></div>`;
+  if (dg && X.fs === 'dengar' && !ulang && (l.d || p.type === 'cr')) isi = `<div class="xi tengah">${pikto(p.type, 1)}<h3>${l.d ? TIPE[p.type] : 'Dengarkan, lalu pilih balasan yang paling tepat'}</h3><p class="mute2">${l.d ? 'Rekaman diputar satu kali. Anda boleh mencatat.' : 'Kalimat diputar satu kali.'}</p><div class="glm" aria-hidden="true">${'<i></i>'.repeat(9)}</div></div>`;
   else if (p.type === 'cw') isi = `<div class="xi">${pemutar}<p class="ins">${PERINTAH.cw}</p><div class="txt">${teksCW(p, ans, X.only && X.only[l.pid])}</div></div>`;
   else if (p.type === 'bs') isi = `<div class="xi">${pemutar}<p class="ins">${PERINTAH.bs}</p><div id="bsW" data-p="${l.pid}" data-n="${l.n}">${bsHTML(p.items[l.n - 1], ans[l.n])}</div></div>`;
   else if (p.type === 'em' || p.type === 'ad') isi = `<div class="xs ${X.hp || 'a'}"><div class="pn txt">${soalTulis(p)}</div><div class="tl"><div>${p.type === 'em' ? `<p class="hd"><b>To:</b> ${esc(p.kepada)}<br><b>Subject:</b> ${esc(p.subjek)}</p>` : '<b>Your post</b>'}</div><textarea id="tulisX" data-w="${p.id}" aria-label="Jawaban Anda" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">${esc(X.teks[p.id] || '')}</textarea><span id="kata">${NOKATA(X.teks[p.id])} kata</span></div></div>`;
-  else { const q = p.items[l.n - 1], sq = `${pemutar}${q.q ? `<p class="tq">${q.q}</p>` : `<p class="ins">${PERINTAH[p.type] || ''}</p>`}${pilihanHTML(l.pid, l.n, q, ans[l.n])}`; isi = p.type === 'dl' || p.type === 'ap' ? `<div class="xs ${X.hp || 'a'}"><div class="pn txt" id="pnT">${p.type === 'dl' ? teksDL(p) : teksAP(p)}</div><div class="pn">${sq}</div></div>` : `<div class="xi">${dg && !ulang && p.type !== 'cr' ? pikto(p.type) : ''}${sq}</div>` }
+  else { const q = p.items[l.n - 1], tnya = dengarItp(p.type) && !ulang ? '' : p.type === 'pa' ? esc(q.tanya) : q.q, sq = `${pemutar}${tnya && p.type !== 'mc' && !(p.type === 'cr' && q.q) && PERINTAH[p.type] ? `<p class="ins">${PERINTAH[p.type]}</p>` : ''}${dengarItp(p.type) && !ulang ? `<p class="ins dgr ${X.fs === 'dengar' ? 'hd2' : ''}">${X.fs === 'dengar' ? 'Sedang diputar. Dengarkan sambil membaca pilihannya.' : 'Pilih jawabannya sekarang.'}</p>` : tnya ? `<p class="tq">${tnya}</p>` : `<p class="ins">${PERINTAH[p.type] || ''}</p>`}${pilihanHTML(l.pid, l.n, q, ans[l.n])}`; isi = p.type === 'dl' || p.type === 'ap' || p.type === 'rp' ? `<div class="xs ${X.hp || 'a'}"><div class="pn txt" id="pnT">${p.type === 'dl' ? teksDL(p) : teksAP(p)}</div><div class="pn">${sq}</div></div>` : `<div class="xi">${dg && !ulang && p.type !== 'cr' ? pikto(p.type) : ''}${sq}</div>` }
   const dua = /class="xs/.test(isi), y0 = $('#pnT', XE) && gambarX._p === l.pid ? $('#pnT', XE).scrollTop : 0; gambarX._p = l.pid;
   XE.innerHTML = kepalaX(' ') + `<div class="xm ${dua ? '' : 'satu'}">${isi}</div>` + kakiX(); if (y0 && $('#pnT', XE)) $('#pnT', XE).scrollTop = y0;
   if (dua) $('.xf', XE).insertAdjacentHTML('afterbegin', `<button class="xb hanyaHp" id="xhp"></button>`);
-  const ps = posisi(); $('#xpos').textContent = (X.jenis === 'ujian' ? SK[S.s] + (S.s === 'writing' ? ' · ' : ' tahap ' + (X.iT + 1) + ' · ') : '') + (l.d ? 'Rekaman' : p.type === 'em' || p.type === 'ad' ? TIPE[p.type] : `Soal ${ps.dari}${ps.sampai > ps.dari ? '–' + ps.sampai : ''} dari ${ps.tot}`);
+  const ps = posisi(); $('#xpos').textContent = (X.jenis === 'ujian' ? SK[S.s] + (S.s === 'writing' || X.jl === 'itp' ? ' · ' : ' tahap ' + (X.iT + 1) + ' · ') : '') + (l.d ? 'Rekaman' : p.type === 'em' || p.type === 'ad' ? TIPE[p.type] : `Soal ${ps.dari}${ps.sampai > ps.dari ? '–' + ps.sampai : ''} dari ${ps.tot}`);
   ikatKepala(); ikatKaki(); waktuX(); ikatIsi(l, p);
 }
 function ikatIsi(l, p) {
@@ -149,7 +151,7 @@ function ikatIsi(l, p) {
   if ($('#bsW')) ikatBS($('#bsW'), p.items[l.n - 1], a => { X.ans[l.pid][l.n] = a; simpanX() }, () => X.ans[l.pid][l.n]);
   if ($('#xhp')) { const b = $('#xhp'), tl = p.type === 'em' || p.type === 'ad', t = () => b.textContent = X.hp === 'b' ? (tl ? 'Lihat soal' : 'Lihat teks') : (tl ? 'Tulis' : 'Lihat soal'); t(); b.onclick = () => { X.hp = X.hp === 'b' ? 'a' : 'b'; const x = $('.xs', XE); x.classList.toggle('a', X.hp === 'a'); x.classList.toggle('b', X.hp === 'b'); t() } }
   if (seksiKini().s === 'ulang' || !dengarTipe(p.type)) return;
-  if (X.fs === 'dengar') putarX(l.d ? l.pid : l.pid + '-' + l.n, () => { if (l.d) setTimeout(() => X && layarKini() === l && majuX(), 700); else { X.fs = 'jawab'; X.tq = TQ.cr; gambarX() } }); else if (!(X.tq > 0) || !X._tq || X._tq !== l.pid + l.n) { X.tq = TQ[p.type]; X._tq = l.pid + l.n }
+  if (X.fs === 'dengar') putarX(l.d ? l.pid : l.pid + '-' + l.n, () => { if (l.d) setTimeout(() => X && layarKini() === l && majuX(), 700); else { X.fs = 'jawab'; X.tq = TQ[p.type]; X._tq = l.pid + l.n; gambarX() } }); else if (!(X.tq > 0) || !X._tq || X._tq !== l.pid + l.n) { X.tq = TQ[p.type]; X._tq = l.pid + l.n }
 }
 /* kepingan kalimat: tekan atau seret */
 function ikatBS(E, q, simpan, baca) {
@@ -164,7 +166,7 @@ const terisi = l => { if (l.d) return true; const p = PART[l.pid].p, a = X.ans[l
 const jumlahKosong = () => LYR.reduce((s, l) => { if (l.d) return s; const p = PART[l.pid].p, a = X.ans[l.pid] || {}; return s + (p.type === 'cw' ? (X.only ? X.only[l.pid] : p.items.map((_, i) => i + 1)).filter(n => kosong(a[n])).length : terisi(l) ? 0 : 1) }, 0);
 function ikatKaki() {
   const S = seksiKini(), l = layarKini();
-  if ($('#xsb')) $('#xsb').onclick = () => { X.iL--; gambarX() }; if ($('#xlw')) $('#xlw').onclick = () => { xGen++; if (xAud) { xAud.onpause = null; xAud.pause() } if (l.d) majuX(); else { X.fs = 'jawab'; X.tq = TQ.cr; gambarX() } };
+  if ($('#xsb')) $('#xsb').onclick = () => { X.iL--; gambarX() }; if ($('#xlw')) $('#xlw').onclick = () => { xGen++; if (xAud) { xAud.onpause = null; xAud.pause() } if (l.d) majuX(); else { X.fs = 'jawab'; X.tq = TQ[PART[l.pid].p.type]; X._tq = l.pid + l.n; gambarX() } };
   if ($('#xfl')) $('#xfl').onchange = e => { const k = l.pid + '|' + (l.n || 0); if (e.target.checked) X.fl[k] = 1; else delete X.fl[k] };
   if ($('#xdf')) $('#xdf').onclick = () => { let no = 0; dialog('Daftar soal', `<div class="nomor">${LYR.map((q, i) => { const j = q.n ? 1 : (X.only ? X.only[q.pid].length : 10), a = no + 1; no += j; return `<button data-l="${i}" class="${terisi(q) ? 'isi3' : ''} ${i === X.iL ? 'cr' : ''}">${a}${j > 1 ? '–' + no : ''}${X.fl[q.pid + '|' + (q.n || 0)] ? ' ⚑' : ''}</button>` }).join('')}</div><p class="mute">Kotak gelap sudah dijawab. Bendera berarti ditandai untuk ditinjau.</p>`, 'Tutup', null, false); $('#mP').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; $('#modal').classList.remove('show'); X.iL = +b.dataset.l; gambarX() } };
   if ($('#xsd')) $('#xsd').onclick = async () => {
@@ -181,7 +183,7 @@ XE.addEventListener('change', e => { const d = e.target.dataset; if (!X || !d ||
 const hitungBenar = parts => parts.reduce((a, pid) => { const H = nilaiPart(PART[pid].p, X.ans[pid]); for (const n in H) { a.n++; if (H[n].ok) a.b++ } return a }, { b: 0, n: 0 });
 function akhirTahap(habis) {
   clearInterval(xTik); xGen++; if (xAud) { xAud.onpause = null; xAud.pause() } if (habis) X.habis = true; const S = seksiKini();
-  if (X.jenis === 'ujian' && (S.s === 'reading' || S.s === 'listening') && X.iT === 0) { const h = hitungBenar(S.tahap[0].parts), j = h.b / h.n >= AMBANG_JALUR ? 'atas' : 'bawah'; X.jalur[S.s] = j; S.tahap[1] = { parts: idp(UJ(X.uj)[S.s][j === 'atas' ? 'upper' : 'lower']), dur: S.s === 'reading' ? DUR.r2 : 0 } }
+  if (X.jenis === 'ujian' && X.jl !== 'itp' && (S.s === 'reading' || S.s === 'listening') && X.iT === 0) { const h = hitungBenar(S.tahap[0].parts), j = h.b / h.n >= AMBANG_JALUR ? 'atas' : 'bawah'; X.jalur[S.s] = j; S.tahap[1] = { parts: idp(UJ(X.uj)[S.s][j === 'atas' ? 'upper' : 'lower']), dur: S.s === 'reading' ? DUR.r2 : 0 } }
   X.iL = 0; X.fs = ''; if (S.tahap[X.iT + 1]) { X.iT++; return antaraX() } selesaiSeksi();
 }
 async function selesaiSeksi() {
@@ -190,7 +192,8 @@ async function selesaiSeksi() {
   X.seksi.forEach(S => S.tahap.forEach(T => T.parts.forEach(pid => { const p = PART[pid].p; if (!p.items || p.type === 'lr' || p.type === 'iv') return; const H = nilaiPart(p, X.ans[pid]); r.det[pid] = {}; r.jwb[pid] = X.ans[pid] || {}; for (const n in H) if (!X.only || X.only[pid].includes(+n)) r.det[pid][n] = H[n].ok ? 1 : 0 })));
   const sm = Object.values(r.det).flatMap(Object.values), b = sm.filter(Boolean).length;
   if (X.jenis === 'ujian') { r.uj = X.uj; r.mode = X.mode; r.bag = {}; X.seksi.forEach(S => { const dur = Math.round(X.pakai[S.s] || 0);
-    if (S.s === 'reading' || S.s === 'listening') { const h = hitungBenar(S.tahap.flatMap(t => t.parts)), t1 = hitungBenar(S.tahap[0].parts); r.bag[S.s] = { raw: h.b, n: h.n, t1: t1.b, n1: t1.n, jalur: X.jalur[S.s], band: skorRL(X.jalur[S.s], h.b, h.n), dur } }
+    if (X.jl === 'itp') { const h = hitungBenar(S.tahap[0].parts); r.bag[S.s] = { raw: h.b, n: h.n, band: skorItp(S.s, h.b), dur } }
+    else if (S.s === 'reading' || S.s === 'listening') { const h = hitungBenar(S.tahap.flatMap(t => t.parts)), t1 = hitungBenar(S.tahap[0].parts); r.bag[S.s] = { raw: h.b, n: h.n, t1: t1.b, n1: t1.n, jalur: X.jalur[S.s], band: skorRL(X.jalur[S.s], h.b, h.n), dur } }
     else if (S.s === 'writing') { const w = UJ(X.uj).writing; r.bag.writing = { bs: hitungBenar([w[0].id]).b, em: (X.teks[w[1].id] || '').slice(0, 9000), ad: (X.teks[w[2].id] || '').slice(0, 9000), dur } } else r.bag.speaking = { audio: X.bic.audio, dur } }) }
   else { r.n = sm.length; r.benar = b; r.skor = Math.round(b / sm.length * 1000) / 10; if (X.jenis === 'tes') { r.mod = X.mod; r.ke = tesModul(RES, X.mod).length + 1 } }
   if (X.jenis !== 'ulang') LS.del(jalanK()); tutupX(); const nilaiOto = AIA && r.kind === 'ujian' && bisaAI(r); if (nilaiOto) AIJ[r.id] = 'jalan'; const janji = catat(r); if (r.kind === 'ujian') hasilUjian(r); else hasilTes(r);

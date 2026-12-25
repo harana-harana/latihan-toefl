@@ -28,7 +28,7 @@ cek: [C('Mengapa soal-soal awal Reading harus dikerjakan sangat teliti?', ['Kare
 <div data-w="kalk"></div>
 <div class="tip">Jawaban salah <b>tidak mengurangi nilai</b>. Jangan pernah meninggalkan soal kosong.</div>`,
 cek: [C('Skor Anda R 4.5, L 4.0, W 4.0, S 3.5. Berapa skor totalnya?', ['4', '4.5', '3.5'], 'Jumlahnya 16, dibagi 4 = 4,0.'), C('Skor 4.5 setara kira-kira dengan berapa pada skala lama?', ['86–94', '72–85', '95–106'], 'Lihat tabel: 4.5 sepadan dengan 86–94, yaitu tingkat B2.')] },
-{ t: 'Menentukan target', h: `<p>Lihat angka yang diminta beasiswa, lalu tambahkan cadangan.</p>
+{ t: 'Menentukan target', h: `<p>Lihat angka yang diminta beasiswa, lalu tambahkan cadangan. Kalau beasiswanya menerima <b>TOEFL ITP</b>, pakai jalur ITP lewat tombol di bagian atas layar.</p>
 <table class="tb"><tr><th>Beasiswa (rujukan 2026)</th><th>TOEFL iBT minimum</th><th>Target aman</th></tr><tr><td>LPDP S2 luar negeri</td><td>80</td><td>4.5</td></tr><tr><td>LPDP S3 luar negeri</td><td>94 (sebagian jalur 80)</td><td>5</td></tr><tr><td>Fulbright S2 (AMINEF)</td><td>80 atau skor 4.0</td><td>4.5</td></tr><tr><td>Fulbright S3 (AMINEF)</td><td>90 atau skor 4.5</td><td>5</td></tr><tr><td>Chevening, Erasmus Mundus, Australia Awards</td><td>Mengikuti syarat program atau kampus</td><td>4.5–5</td></tr></table>
 <div class="jebak"><b>Skor 4 belum tentu cukup untuk syarat "80".</b> Skor 4 mencakup rentang 72–85. Kalau beasiswa menulis 80, targetkan <b>4.5</b> supaya pasti aman.</div>
 <p>Selalu buka panduan resmi pada tahun Anda mendaftar, karena angkanya bisa berubah. Perhatikan juga <b>skor minimum tiap bagian</b> dan masa berlaku skor, yaitu <b>dua tahun</b>.</p>

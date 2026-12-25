@@ -5,16 +5,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } }, del(k) { try { localStorage.removeItem(k) } catch (e) { } } };
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const num = (x, d = 1) => x == null || isNaN(x) ? '–' : String(Math.round(x * 10 ** d) / 10 ** d).replace('.', ',');
-const bnd = x => x == null || isNaN(x) ? '–' : Number(x).toFixed(1);
+const bnd = x => x == null || isNaN(x) ? '–' : x >= 10 ? String(Math.round(x)) : Number(x).toFixed(1);   // skor iBT 1–6 satu desimal, skor ITP bulat
 const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), d = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(d).padStart(2, '0') };
 const jam = t => { const h = Math.floor(t / 3600), m = Math.round(t % 3600 / 60); return h ? `${h} j ${m} m` : `${m} m` };
 const tgl = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 const tglJam = t => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const SK = { reading: 'Reading', listening: 'Listening', writing: 'Writing', speaking: 'Speaking' }, SKK = Object.keys(SK), SKV = { listening: 'var(--l)', reading: 'var(--r)', writing: 'var(--w)', speaking: 'var(--s)', umum: 'var(--mute)' };
-const TIPE = { cw: 'Complete the Words', dl: 'Read in Daily Life', ap: 'Read an Academic Passage', cr: 'Listen and Choose a Response', cv: 'Listen to a Conversation', an: 'Listen to an Announcement', tk: 'Listen to an Academic Talk', bs: 'Build a Sentence', em: 'Write an Email', ad: 'Write for an Academic Discussion', lr: 'Listen and Repeat', iv: 'Take an Interview', mc: 'Soal pengetahuan' };
-const SKTIPE = { cw: 'reading', dl: 'reading', ap: 'reading', cr: 'listening', cv: 'listening', an: 'listening', tk: 'listening', bs: 'writing', em: 'writing', ad: 'writing', lr: 'speaking', iv: 'speaking' };
+let JLR = 'ibt', SKK = ['reading', 'listening', 'writing', 'speaking'];   // jalur aktif (ibt/itp) dan bagian ujiannya
+const SK = { reading: 'Reading', listening: 'Listening', writing: 'Writing', speaking: 'Speaking', structure: 'Structure' }, SKV = { listening: 'var(--l)', reading: 'var(--r)', writing: 'var(--w)', structure: 'var(--w)', speaking: 'var(--s)', umum: 'var(--mute)' };
+const TIPE = { cw: 'Complete the Words', dl: 'Read in Daily Life', ap: 'Read an Academic Passage', cr: 'Listen and Choose a Response', cv: 'Listen to a Conversation', an: 'Listen to an Announcement', tk: 'Listen to an Academic Talk', bs: 'Build a Sentence', em: 'Write an Email', ad: 'Write for an Academic Discussion', lr: 'Listen and Repeat', iv: 'Take an Interview', mc: 'Soal pengetahuan', pa: 'Part A: dialog pendek', pb: 'Part B: percakapan', pc: 'Part C: kuliah', st: 'Structure', we: 'Written Expression', rp: 'Reading Comprehension' };
+const SKTIPE = { cw: 'reading', dl: 'reading', ap: 'reading', cr: 'listening', cv: 'listening', an: 'listening', tk: 'listening', bs: 'writing', em: 'writing', ad: 'writing', lr: 'speaking', iv: 'speaking', pa: 'listening', pb: 'listening', pc: 'listening', st: 'structure', we: 'structure', rp: 'reading' };
 const rata = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-const MOD = id => MODUL.find(m => m.id === id), UJ = id => UJIAN.find(u => u.id === id);
+const SEMUA_M = MODUL, SEMUA_U = UJIAN, MOD = id => SEMUA_M.find(m => m.id === id), UJ = id => SEMUA_U.find(u => u.id === id);
 const SBX = !!(window.claude && window.claude.use);   // pratinjau di Claude: cetak & service worker tidak tersedia
 
 /* ---------- mengolah data soal: acak tetap, kata rumpang, kepingan kalimat ---------- */
@@ -23,21 +24,22 @@ const acakPilihan = (q, kunci) => { const p = acakTetap(q.o.map((_, i) => i), ku
 const grs = h => h.replace(/([a-zA-Z>])(_+)/g, '$1<span class="us">$2</span>');   // garis rumpang diberi jarak supaya jumlah hurufnya terlihat
 const rapikanKal = s => s.replace(/\s+([.,?!])/g, '$1').replace(/\s+/g, ' ').trim();
 function siapkan(p) {
-  if (p.script) { p.t = p.t.replace(/^(Percakapan|Kuliah|Siniar): /, ''); p.t = p.t[0].toUpperCase() + p.t.slice(1) }
+  if (p.script) { p.t = p.t.replace(/^(Percakapan|Kuliah|Siniar|Pengumuman|Penjelasan): /, ''); p.t = p.t[0].toUpperCase() + p.t.slice(1) }
   if (p.type === 'cw') { p.tok = []; let n = 0, k = 0; p.teks.replace(/\[([^\]|]+)\|([^\]]*)\]/g, (m, w, x, i) => { p.tok.push(p.teks.slice(k, i)); k = i + m.length; const v = w.split('/'), pre = v[0].slice(0, Math.floor(v[0].length / 2)); p.tok.push({ n: ++n, kata: v[0], pre, sisa: v[0].slice(pre.length), alt: v.map(z => z.slice(pre.length).toLowerCase()), x }); return m }); p.tok.push(p.teks.slice(k)); p.items = p.tok.filter(t => t.n) }
   else if (p.type === 'bs') p.items.forEach((q, i) => { q.seg = q.s.split('|').map(t => t[0] === '=' ? { t: t.slice(1), f: 1 } : { t }); q.kunci = q.seg.filter(t => !t.f).map(t => t.t); q.kep = acakTetap(q.kunci.concat(q.ekstra ? [q.ekstra] : []), p.id + i); if (q.kep.slice(0, q.kunci.length).join('|') === q.kunci.join('|')) q.kep.reverse(); q.utuh = rapikanKal(q.seg.map(t => t.t).join(' ')) });
+  else if (p.type === 'we') p.items.forEach(q => { q.o = []; q.q = q.s.replace(/\[([^\]]+)\]/g, (m, w) => { q.o.push(w); return `<span class="we"><u>${w}</u><i>${'ABCD'[q.o.length - 1]}</i></span>` }); q.x = (q.betul.startsWith('tanpa') ? `Bagian itu dibuang. ` : `Seharusnya <b>${q.betul}</b>. `) + q.x });
   else if (p.items) p.items.forEach((q, i) => q.o && acakPilihan(q, p.id + '-' + i));
   return p;
 }
 const PART = {};   // id bagian → { p, src, skill, label }
-const daftarPart = (p, src, label) => { PART[p.id] = { p: siapkan(p), src, skill: p.skill || SKTIPE[p.type], label } };
-MODUL.forEach(m => { m.steps.forEach((s, i) => s.cek.forEach((c, j) => acakPilihan(c, m.id + i + j))); m.test.parts.forEach(p => daftarPart(p, m.id, 'Tes Modul ' + m.n)); if (m.tugas) daftarPart(m.tugas.p, m.id, 'Tugas Modul ' + m.n) });
-UJIAN.forEach(u => { ['reading', 'listening'].forEach(s => Object.values(u[s]).forEach(a => a.forEach(p => daftarPart(p, u.id, u.nama)))); u.writing.concat(u.speaking).forEach(p => daftarPart(p, u.id, u.nama)) });
+const daftarPart = (p, src, label, jl = 'ibt') => { PART[p.id] = { p: siapkan(p), src, skill: p.skill || SKTIPE[p.type], label, jl } };
+MODUL.forEach(m => { m.steps.forEach((s, i) => s.cek.forEach((c, j) => acakPilihan(c, m.id + i + j))); m.test.parts.forEach(p => daftarPart(p, m.id, 'Tes Modul ' + m.n, m.jalur)); if (m.tugas) daftarPart(m.tugas.p, m.id, 'Tugas Modul ' + m.n) });
+UJIAN.forEach(u => { if (u.jalur === 'itp') return ['listening', 'structure', 'reading'].forEach(s => (u[s] || []).forEach(p => daftarPart(p, u.id, u.nama, 'itp'))); ['reading', 'listening'].forEach(s => Object.values(u[s] || {}).forEach(a => a.forEach(p => daftarPart(p, u.id, u.nama)))); (u.writing || []).concat(u.speaking || []).forEach(p => daftarPart(p, u.id, u.nama)) });
 /* nomor awal tiap bagian di dalam tes atau tahapnya, supaya nomor di pembahasan sama dengan nomor saat mengerjakan */
 const OFF = {}; const nomori = a => a.reduce((n, p) => { OFF[p.id] = n; return n + (p.items ? p.items.length : 1) }, 0);
-MODUL.forEach(m => nomori(m.test.parts)); UJIAN.forEach(u => { ['reading', 'listening'].forEach(s => Object.values(u[s]).forEach(nomori)); u.writing.concat(u.speaking).forEach(p => OFF[p.id] = 0) });
+MODUL.forEach(m => nomori(m.test.parts)); UJIAN.forEach(u => { if (u.jalur === 'itp') return ['listening', 'structure', 'reading'].forEach(s => nomori(u[s] || [])); ['reading', 'listening'].forEach(s => Object.values(u[s] || {}).forEach(nomori)); (u.writing || []).concat(u.speaking || []).forEach(p => OFF[p.id] = 0) });
 const jmlSoal = p => p.items ? p.items.length : 1, soalMod = m => m.test.parts.reduce((a, p) => a + jmlSoal(p), 0);
-const labelPart = pid => { const P = PART[pid]; return P.label + ' · ' + (P.p.type === 'mc' ? P.p.t : TIPE[P.p.type]) + (['cw', 'dl', 'ap', 'cv', 'an', 'tk'].includes(P.p.type) ? ': ' + P.p.t : '') };
+const labelPart = pid => { const P = PART[pid]; return MATERI[P.src] ? P.label + ': ' + P.p.t : P.label + ' · ' + (P.p.type === 'mc' ? P.p.t : TIPE[P.p.type]) + (['cw', 'dl', 'ap', 'cv', 'an', 'tk', 'pb', 'pc', 'rp'].includes(P.p.type) ? ': ' + P.p.t : '') };
 
 /* ---------- penilaian ---------- */
 const kosong = v => v == null || v === '' || (Array.isArray(v) && !v.some(x => x != null));
@@ -49,7 +51,7 @@ function nilaiPart(p, ans) {
     const n = i + 1, a = ans[n];
     if (p.type === 'cw') { const t = String(a || '').trim().toLowerCase(); R[n] = { ok: q.alt.includes(t), jwb: t ? q.pre + t : '', kunci: q.kata, x: q.x, kind: TIPE.cw, q: konteksKata(p, n) } }
     else if (p.type === 'bs') { const s = (a || []).map(k => k == null ? null : q.kep[k]), ok = s.length === q.kunci.length && !s.includes(null) && (s.join('|') === q.kunci.join('|') || q.alt.includes(susun(q, a))); R[n] = { ok, jwb: kosong(a) ? '' : susun(q, a), kunci: q.utuh, x: q.x, kind: q.kind, q: esc(q.ctx) } }
-    else R[n] = { ok: a === q.a, jwb: a == null ? '' : q.o[a], kunci: q.o[q.a], x: q.x, kind: q.kind, q: q.q || (q.say ? '“' + esc(q.say[0][1]) + '”' : '') };
+    else R[n] = { ok: a === q.a, jwb: a == null ? '' : (p.type === 'we' ? 'ABCD'[a] + ', ' : '') + q.o[a], kunci: (p.type === 'we' ? 'ABCD'[q.a] + ', ' : '') + q.o[q.a], x: q.x, kind: q.kind, q: p.type === 'pa' ? q.say.slice(0, -1).map(([v, t]) => `<span class="dlg"><b>${v[1] === 'f' ? 'W' : 'M'}:</b> ${esc(t)}</span>`).join('') + esc(q.tanya) : q.q || (q.say ? '“' + esc(q.say[0][1]) + '”' : '') };
   }); return R;
 }
 const konteksKata = (p, n) => { const i = p.tok.findIndex(t => t.n === n), w = p.tok.map(t => t.n ? (t.n === n ? '<b>' + esc(t.pre) + '<span class="us">' + '_'.repeat(t.sisa.length) + '</span></b>' : esc(t.kata)) : esc(t)), a = p.tok.slice(0, i).map((t, k) => w[k]).join(''), b = w.slice(i + 1).join(''); return '… ' + a.split(' ').slice(-7).join(' ') + w[i] + b.split(' ').slice(0, 6).join(' ') + ' …' };
@@ -59,7 +61,7 @@ const TBR = { atas: [[.94, 6], [.87, 5.5], [.77, 5], [.67, 4.5], [.55, 4], [0, 3
 const TBW = [[19, 6], [18, 5.5], [16, 5], [14.5, 4.5], [13, 4], [11, 3.5], [9, 3], [7, 2.5], [5, 2], [3, 1.5], [0, 1]], TBS = [[52, 6], [48, 5.5], [44, 5], [40, 4.5], [35, 4], [30, 3.5], [25, 3], [20, 2.5], [14, 2], [8, 1.5], [0, 1]];
 const cariT = (T, v) => T.find(([m]) => v >= m - 1e-9)[1], skorRL = (jalur, benar, n) => cariT(TBR[jalur], benar / n);
 const bulat = x => Math.floor(x * 2 + .5 + 1e-9) / 2;
-const PADAN = { 6: '114–120', 5.5: '107–113', 5: '95–106', 4.5: '86–94', 4: '72–85', 3.5: '58–71', 3: '44–57', 2.5: '34–43', 2: '24–33', 1.5: '12–23', 1: '0–11' }, CEFR = { 6: 'C2', 5.5: 'C1', 5: 'C1', 4.5: 'B2', 4: 'B2', 3.5: 'B1', 3: 'B1', 2.5: 'A2', 2: 'A2', 1.5: 'A1', 1: 'A1' }, TARGET = [3.5, 4, 4.5, 5, 5.5, 6];
+const PADAN = { 6: '114–120', 5.5: '107–113', 5: '95–106', 4.5: '86–94', 4: '72–85', 3.5: '58–71', 3: '44–57', 2.5: '34–43', 2: '24–33', 1.5: '12–23', 1: '0–11' }, CEFR = { 6: 'C2', 5.5: 'C1', 5: 'C1', 4.5: 'B2', 4: 'B2', 3.5: 'B1', 3: 'B1', 2.5: 'A2', 2: 'A2', 1.5: 'A1', 1: 'A1' }; let TARGET = [3.5, 4, 4.5, 5, 5.5, 6];
 /* rubrik 0–5, disarikan dari panduan penilaian ETS */
 const RUB = {
   em: ['Kosong, di luar topik, atau menyalin soal', 'Hampir tanpa isi, kesalahan serius', 'Rincian sangat terbatas, banyak kesalahan', 'Tugas terpenuhi, rincian hanya sebagian', 'Jelas, rincian memadai, sedikit kesalahan', 'Tujuan tercapai penuh, rinci, sopan, beragam'],
