@@ -40,7 +40,7 @@ async function panggil(action, d = {}) {
 const antreK = () => 'tf-antre-' + SESS.user.username;
 async function catat(r) { r.id = r.id || rid(); r.ts = r.ts || Date.now(); RES.push(r); lencana(); let ok = false; try { ok = (await panggil('saveResult', { result: r })).ok } catch (e) { } if (!ok) { const a = LS.get(antreK()) || []; a.push(r); LS.set(antreK(), a) } return ok }
 async function kirimAntre() { const a = LS.get(antreK()) || []; if (!a.length) return; const s = []; for (const r of a) { try { if (!(await panggil('saveResult', { result: r })).ok) s.push(r) } catch (e) { s.push(r) } } LS.set(antreK(), s) }
-async function muatHasil() { try { const x = await panggil('results'); if (x.ok) { RES = x.results || []; GRD = x.grades || []; AIA = !!x.ai; LS.set('tf-salin-' + SESS.user.username, { r: RES, g: GRD }) } } catch (e) { const c = LS.get('tf-salin-' + SESS.user.username) || {}; RES = c.r || []; GRD = c.g || [] } const id = new Set(RES.map(r => r.id)); (LS.get(antreK()) || []).forEach(r => { if (!id.has(r.id)) RES.push(r) }); RES.sort((a, b) => a.ts - b.ts) }
+async function muatHasil() { try { const x = await panggil('results'); if (x.ok) { RES = x.results || []; GRD = x.grades || []; AIA = !!x.ai; LS.set('tf-salin-' + SESS.user.username, { r: RES, g: GRD }) } } catch (e) { const c = LS.get('tf-salin-' + SESS.user.username) || {}; RES = c.r || []; GRD = c.g || [] } const id = new Set(RES.map(r => r.id)); (LS.get(antreK()) || []).forEach(r => { if (!id.has(r.id)) RES.push(r) }); RES.sort((a, b) => a.ts - b.ts); await muatPaketHasil(RES) }
 
 /* ---------- turunan data ---------- */
 const langkahSelesai = (R, m) => new Set(R.filter(r => r.kind === 'langkah' && r.mod === m).map(r => r.step));

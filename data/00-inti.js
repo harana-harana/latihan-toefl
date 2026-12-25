@@ -5,7 +5,10 @@
 window.MODUL = [];
 window.UJIAN = [
   { id: 'u1', nama: 'Ujian 1', tema: 'Asrama kampus, beton Romawi, jalan setapak, lapisan danau, dan lebah' },
-  { id: 'u2', nama: 'Ujian 2', tema: 'Magang kampus, cahaya kota, pasar terapung, paus, dan paradoks pilihan' }
+  { id: 'u2', nama: 'Ujian 2', tema: 'Magang kampus, cahaya kota, pasar terapung, paus, dan paradoks pilihan' },
+  /* muat: 1 berarti isinya ada di data/<id>.js dan baru diambil saat paketnya dibuka */
+  { id: 'u3', muat: 1, nama: 'Ujian 3', tema: 'Gurun yang bernyanyi, ladang tanpa tanah, jejak semut, lampu lalu lintas, dan arah utara' },
+  { id: 'u4', muat: 1, nama: 'Ujian 4', tema: 'Bahasa siulan, bank benih di kutub, kulit gurita, mi instan, dan angka pertemanan' }
 ];
 window.S = (kind, q, o, x) => ({ kind, q, o, a: 0, x });
 window.ujian = id => UJIAN.find(u => u.id === id);
@@ -25,7 +28,7 @@ window.B = (kind, ctx, s, x, ekstra, alt) => ({ kind, ctx, s, x, ekstra: ekstra 
 window.C = (q, o, x) => ({ q, o, a: 0, x });
 
 /* ---------- jalur TOEFL ITP Level 1 ---------- */
-UJIAN.push({ id: 'p1', jalur: 'itp', nama: 'ITP 1', tema: 'Perdagangan es, lumut kerak, gedung pencakar langit, berang-berang laut, dan migrasi burung' }, { id: 'p2', jalur: 'itp', nama: 'ITP 2', tema: 'Geiser, telegraf, hibernasi, perabot Shaker, dan badai debu' });
+UJIAN.push({ id: 'p1', jalur: 'itp', nama: 'ITP 1', tema: 'Perdagangan es, lumut kerak, gedung pencakar langit, berang-berang laut, dan migrasi burung' }, { id: 'p2', jalur: 'itp', nama: 'ITP 2', tema: 'Geiser, telegraf, hibernasi, perabot Shaker, dan badai debu' }, { id: 'p3', muat: 1, jalur: 'itp', nama: 'ITP 3', tema: 'Kanal Erie, kelahiran pulau, tonggeret, tenun Navajo, dan karet' }, { id: 'p4', muat: 1, jalur: 'itp', nama: 'ITP 4', tema: 'Pony Express, gua, pelukis lanskap, cahaya laut dalam, dan mesin jahit' });
 window.TAHAP_ITP = {
   fondasi: { nama: 'Fondasi', ket: 'Kenali ujian ITP, cara menghitung skor, dan syarat beasiswanya' },
   listening: { nama: 'Listening', ket: 'Part A, B, dan C: dialog pendek, percakapan panjang, dan kuliah' },

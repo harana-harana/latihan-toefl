@@ -24,12 +24,13 @@ function buatSeksi(u, s) {
 const xDasar = () => ({ id: rid(), jl: JLR, iS: 0, iT: 0, iL: 0, fs: '', tq: 0, ans: {}, fl: {}, cat: '', teks: {}, pakai: {}, jalur: {}, fase: 'intro', left: 0, bic: { audio: [] } });
 async function mulaiUjian(uj, mode) {
   const u = UJ(uj), L = LS.get(jalanK());
-  if (L && !(await dialog('Masih ada pekerjaan yang belum selesai', `<p>${esc(L.judul)} belum dikumpulkan. Memulai yang baru akan menghapus jawaban itu.</p>`, 'Mulai yang baru'))) return;
+  if (L && !(await dialog('Masih ada pekerjaan yang belum selesai', `<p>${esc(L.judul)} belum dikumpulkan. Memulai yang baru akan menghapus jawaban itu.</p>`, 'Mulai yang baru'))) return; if (!(await siapkanPaket(uj))) return;
   X = { ...xDasar(), jenis: 'ujian', uj, mode, judul: u.nama + (u.latihan ? '' : mode === 'penuh' ? ' · Simulasi penuh' : ' · ' + SK[mode]), seksi: (mode === 'penuh' ? SKK : [mode]).map(s => buatSeksi(u, s)) }; bukaX();
 }
 function mulaiTes(mod) { const m = MOD(mod), ps = m.test.parts, dg = ps.filter(p => dengarTipe(p.type)).length; X = { ...xDasar(), jenis: 'tes', mod, judul: 'Tes Modul ' + m.n + ' · ' + m.t.split(':')[0], seksi: [{ s: dg === ps.length ? 'listening' : 'umum', searah: dg > 0, tahap: [{ parts: idp(ps), dur: dg === ps.length ? 0 : m.test.menit * 60 }] }] }; bukaX() }
 function mulaiUlang(items) { const only = {}; items.forEach(i => (only[i.pid] = only[i.pid] || []).push(i.no)); X = { ...xDasar(), jenis: 'ulang', judul: 'Soal Ulang · ' + items.length + ' soal', only, seksi: [{ s: 'ulang', tahap: [{ parts: Object.keys(only).sort(), dur: 0 }] }], fase: 'jalan' }; bukaX() }
-function lanjutUjian() { X = LS.get(jalanK()); if (!X) return; if (X.fase === 'jalan') { X.lanjut = true; X.fase = 'intro' } bukaX() }
+const siapkanPaket = async id => { try { await muatPaket([id]); return true } catch (e) { dialog('Paket belum bisa dibuka', '<p>Soalnya gagal dimuat. Periksa sambungan internet, lalu coba lagi.</p>', 'Mengerti', null, false); return false } };
+async function lanjutUjian() { const L = LS.get(jalanK()); if (!L || (L.uj && !(await siapkanPaket(L.uj)))) return; X = L; if (X.fase === 'jalan') { X.lanjut = true; X.fase = 'intro' } bukaX() }
 function bukaX() { hentiSuara(); if ((X.jl || 'ibt') !== JLR) gantiJalur(X.jl || 'ibt'); document.body.classList.add('ujian'); XE.hidden = false; const T = LS.get('tf-tampil') || {}; XE.className = (T.k || '') + ' ' + (T.f || ''); LYR = susunLayar(tahapKini().parts, X.only); if (X.fase === 'jalan') jalankan(); else if (X.fase === 'antara') antaraX(); else introX() }
 function tutupX() { clearInterval(xTik); xTik = null; xGen++; if (xAud) { const a = xAud; xAud = null; a.onpause = null; a.pause() } Rek.batal(); XE.hidden = true; XE.innerHTML = ''; document.body.classList.remove('ujian'); X = null }
 

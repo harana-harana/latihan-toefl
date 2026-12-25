@@ -34,10 +34,19 @@ function siapkan(p) {
 const PART = {};   // id bagian → { p, src, skill, label }
 const daftarPart = (p, src, label, jl = 'ibt') => { PART[p.id] = { p: siapkan(p), src, skill: p.skill || SKTIPE[p.type], label, jl } };
 MODUL.forEach(m => { m.steps.forEach((s, i) => s.cek.forEach((c, j) => acakPilihan(c, m.id + i + j))); m.test.parts.forEach(p => daftarPart(p, m.id, 'Tes Modul ' + m.n, m.jalur)); if (m.tugas) daftarPart(m.tugas.p, m.id, 'Tugas Modul ' + m.n) });
-UJIAN.forEach(u => { if (u.jalur === 'itp') return ['listening', 'structure', 'reading'].forEach(s => (u[s] || []).forEach(p => daftarPart(p, u.id, u.nama, 'itp'))); ['reading', 'listening'].forEach(s => Object.values(u[s] || {}).forEach(a => a.forEach(p => daftarPart(p, u.id, u.nama)))); (u.writing || []).concat(u.speaking || []).forEach(p => daftarPart(p, u.id, u.nama)) });
 /* nomor awal tiap bagian di dalam tes atau tahapnya, supaya nomor di pembahasan sama dengan nomor saat mengerjakan */
 const OFF = {}; const nomori = a => a.reduce((n, p) => { OFF[p.id] = n; return n + (p.items ? p.items.length : 1) }, 0);
-MODUL.forEach(m => nomori(m.test.parts)); UJIAN.forEach(u => { if (u.jalur === 'itp') return ['listening', 'structure', 'reading'].forEach(s => nomori(u[s] || [])); ['reading', 'listening'].forEach(s => Object.values(u[s] || {}).forEach(nomori)); (u.writing || []).concat(u.speaking || []).forEach(p => OFF[p.id] = 0) });
+MODUL.forEach(m => nomori(m.test.parts));
+/* satu paket ujian: daftarkan bagiannya, lalu hitung nomor awalnya */
+function daftarUjian(u) {
+  const jl = u.jalur || 'ibt', kel = jl === 'itp' ? SKK_ITP.map(s => u[s] || []) : ['reading', 'listening'].flatMap(s => Object.values(u[s] || {}));
+  kel.forEach(a => { a.forEach(p => daftarPart(p, u.id, u.nama, jl)); nomori(a) }); if (jl === 'ibt') (u.writing || []).concat(u.speaking || []).forEach(p => { daftarPart(p, u.id, u.nama); OFF[p.id] = 0 }); u.siap = 1;
+}
+const SKK_ITP = ['listening', 'structure', 'reading']; UJIAN.forEach(u => u.muat || daftarUjian(u));
+/* paket bertanda muat diambil dari data/<id>.js saat dibutuhkan, supaya situs tetap ringan walau paketnya banyak */
+window.ujian = UJ; const MUAT = {};
+const muatPaket = ids => Promise.all([...new Set(ids)].map(id => { const u = UJ(id); if (!u || u.siap) return; return MUAT[id] = MUAT[id] || new Promise((r, j) => { const s = document.createElement('script'); s.src = 'data/' + id + '.js'; s.onload = () => { daftarUjian(u); r() }; s.onerror = () => { delete MUAT[id]; s.remove(); j(new Error('paket ' + id)) }; document.head.append(s) }) }));
+const muatPaketHasil = R => muatPaket(R.filter(r => r.uj).map(r => r.uj)).catch(() => { });
 const jmlSoal = p => p.items ? p.items.length : 1, soalMod = m => m.test.parts.reduce((a, p) => a + jmlSoal(p), 0);
 const labelPart = pid => { const P = PART[pid]; return MATERI[P.src] ? P.label + ': ' + P.p.t : P.label + ' · ' + (P.p.type === 'mc' ? P.p.t : TIPE[P.p.type]) + (['cw', 'dl', 'ap', 'cv', 'an', 'tk', 'pb', 'pc', 'rp'].includes(P.p.type) ? ': ' + P.p.t : '') };
 
