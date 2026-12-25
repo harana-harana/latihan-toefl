@@ -8,7 +8,13 @@ window.UJIAN = [
   { id: 'u2', nama: 'Ujian 2', tema: 'Magang kampus, cahaya kota, pasar terapung, paus, dan paradoks pilihan' },
   /* muat: 1 berarti isinya ada di data/<id>.js dan baru diambil saat paketnya dibuka */
   { id: 'u3', muat: 1, nama: 'Ujian 3', tema: 'Gurun yang bernyanyi, ladang tanpa tanah, jejak semut, lampu lalu lintas, dan arah utara' },
-  { id: 'u4', muat: 1, nama: 'Ujian 4', tema: 'Bahasa siulan, bank benih di kutub, kulit gurita, mi instan, dan angka pertemanan' }
+  { id: 'u4', muat: 1, nama: 'Ujian 4', tema: 'Bahasa siulan, bank benih di kutub, kulit gurita, mi instan, dan angka pertemanan' },
+  { id: 'u5', muat: 1, nama: 'Ujian 5', tema: 'Kota yang pindah, gagak pendendam, laba-laba terbang, sejarah garpu, dan gelombang raksasa' },
+  { id: 'u6', muat: 1, nama: 'Ujian 6', tema: 'Tembok pohon, penguin berkerumun, es yang licin, klip kertas, dan cap tangan di gua' },
+  { id: 'u7', muat: 1, nama: 'Ujian 7', tema: 'Pulau dua negara, berang-berang, badai matahari di kayu, flamingo, dan debu Sahara' },
+  { id: 'u8', muat: 1, nama: 'Ujian 8', tema: 'Gerbang laut Venesia, ikan penyumpit, biola Stradivarius, saus tomat, dan Sahara yang hijau' },
+  { id: 'u9', muat: 1, nama: 'Ujian 9', tema: 'Percobaan terpanjang, naskah Timbuktu, pulau kerdil dan raksasa, troli belanja, dan hutan satu pohon' },
+  { id: 'u10', muat: 1, nama: 'Ujian 10', tema: 'Kota tanpa sinyal, peta dasar laut, ingatan palsu, kaki tokek, dan laut yang mengering' }
 ];
 window.S = (kind, q, o, x) => ({ kind, q, o, a: 0, x });
 window.ujian = id => UJIAN.find(u => u.id === id);
@@ -28,7 +34,7 @@ window.B = (kind, ctx, s, x, ekstra, alt) => ({ kind, ctx, s, x, ekstra: ekstra 
 window.C = (q, o, x) => ({ q, o, a: 0, x });
 
 /* ---------- jalur TOEFL ITP Level 1 ---------- */
-UJIAN.push({ id: 'p1', jalur: 'itp', nama: 'ITP 1', tema: 'Perdagangan es, lumut kerak, gedung pencakar langit, berang-berang laut, dan migrasi burung' }, { id: 'p2', jalur: 'itp', nama: 'ITP 2', tema: 'Geiser, telegraf, hibernasi, perabot Shaker, dan badai debu' }, { id: 'p3', muat: 1, jalur: 'itp', nama: 'ITP 3', tema: 'Kanal Erie, kelahiran pulau, tonggeret, tenun Navajo, dan karet' }, { id: 'p4', muat: 1, jalur: 'itp', nama: 'ITP 4', tema: 'Pony Express, gua, pelukis lanskap, cahaya laut dalam, dan mesin jahit' });
+UJIAN.push({ id: 'p1', jalur: 'itp', nama: 'ITP 1', tema: 'Perdagangan es, lumut kerak, gedung pencakar langit, berang-berang laut, dan migrasi burung' }, { id: 'p2', jalur: 'itp', nama: 'ITP 2', tema: 'Geiser, telegraf, hibernasi, perabot Shaker, dan badai debu' }, { id: 'p3', muat: 1, jalur: 'itp', nama: 'ITP 3', tema: 'Kanal Erie, kelahiran pulau, tonggeret, tenun Navajo, dan karet' }, { id: 'p4', muat: 1, jalur: 'itp', nama: 'ITP 4', tema: 'Pony Express, gua, pelukis lanskap, cahaya laut dalam, dan mesin jahit' }, { id: 'p5', muat: 1, jalur: 'itp', nama: 'ITP 5', tema: 'Rel lintas benua, gletser, rumah Prairie, kupu-kupu raja, dan lemari es' }, { id: 'p6', muat: 1, jalur: 'itp', nama: 'ITP 6', tema: 'Mesin kapas, tumbuhan pemangsa, Georgia O\'Keeffe, asal bulan, dan perpustakaan Carnegie' }, { id: 'p7', muat: 1, jalur: 'itp', nama: 'ITP 7', tema: 'Pabrik tekstil Lowell, gelombang gempa, selimut quilt, burung pelatuk, dan Terusan Panama' }, { id: 'p8', muat: 1, jalur: 'itp', nama: 'ITP 8', tema: 'Rumah dari rumput, Gunung St. Helens, lahirnya jazz, kolibri, dan mesin tik' }, { id: 'p9', muat: 1, jalur: 'itp', nama: 'ITP 9', tema: 'Demam emas, tornado, Alexander Calder, pohon sequoia dan api, dan demam sepeda' }, { id: 'p10', muat: 1, jalur: 'itp', nama: 'ITP 10', tema: 'Pulau Ellis, petir, Winslow Homer, burung cowbird, dan Smithsonian' });
 window.TAHAP_ITP = {
   fondasi: { nama: 'Fondasi', ket: 'Kenali ujian ITP, cara menghitung skor, dan syarat beasiswanya' },
   listening: { nama: 'Listening', ket: 'Part A, B, dan C: dialog pendek, percakapan panjang, dan kuliah' },
