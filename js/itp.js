@@ -9,8 +9,9 @@ function pilihJalur(j) {
 const jalurSimpan = () => 'tf-jalur-' + SESS.user.username, setelan = R => R.filter(r => r.kind === 'jalur');
 function gantiJalur(j) { LS.set(jalurSimpan(), j); pilihJalur(j) }
 /* target ITP disimpan sebagai catatan 'jalur', terpisah dari target iBT di profil */
-const targetItp = R => (setelan(R).filter(r => r.target).pop() || {}).target || 500;
-const denganTarget = (u, R) => ITP() ? { ...u, target: targetItp(R) } : u, aku = () => denganTarget(SESS.user, RES);
+/* pendaftar jalur ITP menyimpan target ITP (di atas 6) di kolom target akun sampai pertama kali masuk */
+const daftarItp = u => +(u || {}).target > 6, targetItp = (R, u) => (setelan(R).filter(r => r.target).pop() || {}).target || (daftarItp(u) ? +u.target : 500);
+const denganTarget = (u, R) => ITP() ? { ...u, target: targetItp(R, u) } : daftarItp(u) ? { ...u, target: 4.5 } : u, aku = () => denganTarget(SESS.user, RES);
 /* selisih skor, target per bagian, dan rentang grafik menurut jalur */
 const slsh = d => ITP() ? String(Math.round(d)) : bnd(d), tgtBag = t => ITP() ? Math.round(t / 10) : t, RNG = () => ITP() ? { min: 30, max: 70, step: 10 } : { min: 1, max: 6, step: 1 };
 

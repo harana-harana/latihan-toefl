@@ -32,7 +32,7 @@ const Lokal = {
   async getAudio(d) { try { const b = await idb(), v = await new Promise((r, j) => { const q = b.transaction('a').objectStore('a').get(d.rid + '|' + d.bagian); q.onsuccess = () => r(q.result); q.onerror = j }); if (v) return { ok: true, ...v } } catch (e) { } const m = MEM['a|' + d.rid + '|' + d.bagian]; return m ? { ok: true, ...m } : { ok: false, msg: 'Rekaman tidak ditemukan di perangkat ini.' } }
 };
 async function panggil(action, d = {}) {
-  d = { ...d, token: SESS && SESS.token };
+  d = { token: SESS && SESS.token, ...d };
   if (!REMOTE) return Lokal[action](d);
   const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...d }) }); return r.json();
 }
